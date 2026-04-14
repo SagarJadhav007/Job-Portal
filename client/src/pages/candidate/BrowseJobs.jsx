@@ -35,6 +35,9 @@ export default function BrowseJobs() {
     })();
   }, []);
 
+  const recommendedJobs = jobs.filter(j => j.match_score != null && j.match_score >= 60);
+  const allJobs = jobs;
+
   if (loading) {
     return (
       <PageShell title="Open jobs" description="Roles you can apply to today.">
@@ -46,7 +49,7 @@ export default function BrowseJobs() {
   return (
     <PageShell
       title="Open jobs"
-      description="Jobs are ranked by AI fit when your server has OPENROUTER_API_KEY (or OpenAI) and your profile or resume has enough detail. Filled roles stay hidden."
+      description="Recommended jobs appear at the top based on your profile and resume. All open positions are listed below."
     >
       {error && (
         <p
@@ -70,51 +73,112 @@ export default function BrowseJobs() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {jobs.map((j) => (
-            <Link
-              key={j.id}
-              to={`/c/jobs/${j.id}`}
-              className="group block no-underline hover:no-underline"
-            >
-              <Card className="h-full border-border/80 transition-colors group-hover:border-primary/40 group-hover:bg-card/90">
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-lg leading-snug group-hover:text-primary">
-                      {j.title}
-                    </CardTitle>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      {j.match_score != null && (
-                        <Badge
-                          variant={j.match_score >= 70 ? "success" : "secondary"}
-                          className="tabular-nums"
-                        >
-                          {j.match_score}% match
-                        </Badge>
+        <div className="space-y-8">
+          {recommendedJobs.length > 0 && (
+            <div>
+              <h2 className="mb-4 text-xl font-semibold text-foreground">
+                Recommended for you
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {recommendedJobs.map((j) => (
+                  <Link
+                    key={j.id}
+                    to={`/c/jobs/${j.id}`}
+                    className="group block no-underline hover:no-underline"
+                  >
+                    <Card className="h-full border-border/80 transition-colors group-hover:border-primary/40 group-hover:bg-card/90">
+                      <CardHeader className="pb-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <CardTitle className="text-lg leading-snug group-hover:text-primary">
+                            {j.title}
+                          </CardTitle>
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            {j.match_score != null && (
+                              <Badge
+                                variant={j.match_score >= 70 ? "success" : "secondary"}
+                                className="tabular-nums"
+                              >
+                                {j.match_score}% match
+                              </Badge>
+                            )}
+                            <Badge variant="outline" className="capitalize">
+                              {formatEmployment(j.employment_type)}
+                            </Badge>
+                          </div>
+                        </div>
+                        <CardDescription className="line-clamp-2">{j.org_name}</CardDescription>
+                        {j.match_reason && (
+                          <p className="text-xs leading-snug text-muted-foreground line-clamp-3">
+                            {j.match_reason}
+                          </p>
+                        )}
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-sm text-muted-foreground">
+                          {j.location || "Remote / location TBD"}
+                        </p>
+                        <p className="mt-3 text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                          View role →
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <h2 className="mb-4 text-xl font-semibold text-foreground">
+              All open jobs
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {allJobs.map((j) => (
+                <Link
+                  key={j.id}
+                  to={`/c/jobs/${j.id}`}
+                  className="group block no-underline hover:no-underline"
+                >
+                  <Card className="h-full border-border/80 transition-colors group-hover:border-primary/40 group-hover:bg-card/90">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-lg leading-snug group-hover:text-primary">
+                          {j.title}
+                        </CardTitle>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          {j.match_score != null && (
+                            <Badge
+                              variant={j.match_score >= 70 ? "success" : "secondary"}
+                              className="tabular-nums"
+                            >
+                              {j.match_score}% match
+                            </Badge>
+                          )}
+                          <Badge variant="outline" className="capitalize">
+                            {formatEmployment(j.employment_type)}
+                          </Badge>
+                        </div>
+                      </div>
+                      <CardDescription className="line-clamp-2">{j.org_name}</CardDescription>
+                      {j.match_reason && (
+                        <p className="text-xs leading-snug text-muted-foreground line-clamp-3">
+                          {j.match_reason}
+                        </p>
                       )}
-                      <Badge variant="outline" className="capitalize">
-                        {formatEmployment(j.employment_type)}
-                      </Badge>
-                    </div>
-                  </div>
-                  <CardDescription className="line-clamp-2">{j.org_name}</CardDescription>
-                  {j.match_reason && (
-                    <p className="text-xs leading-snug text-muted-foreground line-clamp-3">
-                      {j.match_reason}
-                    </p>
-                  )}
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    {j.location || "Remote / location TBD"}
-                  </p>
-                  <p className="mt-3 text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
-                    View role →
-                  </p>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-muted-foreground">
+                        {j.location || "Remote / location TBD"}
+                      </p>
+                      <p className="mt-3 text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                        View role →
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </PageShell>

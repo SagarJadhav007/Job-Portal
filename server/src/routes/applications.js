@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { pool } from "../db/pool.js";
 import { authRequired, requireRole } from "../middleware/auth.js";
+import { isAiConfigured } from "../services/aiChat.js";
+import { rankApplicationsWithAi } from "../services/applicationMatchAi.js";
 
 const router = Router();
 
@@ -80,15 +82,48 @@ candidateRouter.get("/mine", async (req, res) => {
   }
 });
 
-// Recruiter: applications for a job
+// Recruiter: applications for a job or all jobs
 const recruiterRouter = Router();
 recruiterRouter.use(authRequired, requireRole("recruiter"));
+
+recruiterRouter.get("/", async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT a.*,
+        u.email AS candidate_email,
+        p.full_name, p.headline, p.phone, p.bio, p.skills, p.location AS profile_location,
+        r.original_name AS resume_name, r.id AS resume_id,
+        j.title AS job_title, j.location AS job_location
+       FROM applications a
+       JOIN jobs j ON j.id = a.job_id
+       JOIN organizations o ON o.id = j.org_id
+       JOIN users u ON u.id = a.candidate_id
+       LEFT JOIN candidate_profiles p ON p.user_id = a.candidate_id
+       LEFT JOIN resumes r ON r.id = a.resume_id
+       WHERE o.owner_id = $1
+       ORDER BY a.applied_at DESC`,
+      [req.user.sub]
+    );
+    res.json({ applications: rows });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Failed to load applications" });
+  }
+});
 
 recruiterRouter.get("/job/:jobId", async (req, res) => {
   const { jobId } = req.params;
   try {
     const ok = await recruiterOwnsJob(req.user.sub, jobId);
     if (!ok) return res.status(404).json({ error: "Job not found" });
+
+    const { rows: jobRows } = await pool.query(
+      `SELECT * FROM jobs WHERE id = $1`,
+      [jobId]
+    );
+    const job = jobRows[0];
+    if (!job) return res.status(404).json({ error: "Job not found" });
+
     const { rows } = await pool.query(
       `SELECT a.*,
         u.email AS candidate_email,
@@ -98,11 +133,39 @@ recruiterRouter.get("/job/:jobId", async (req, res) => {
        JOIN users u ON u.id = a.candidate_id
        LEFT JOIN candidate_profiles p ON p.user_id = a.candidate_id
        LEFT JOIN resumes r ON r.id = a.resume_id
-       WHERE a.job_id = $1
-       ORDER BY a.applied_at DESC`,
+       WHERE a.job_id = $1`,
       [jobId]
     );
-    res.json({ applications: rows });
+
+    let applications = rows;
+    if (isAiConfigured() && applications.length) {
+      try {
+        const scoreMap = await rankApplicationsWithAi(job, applications);
+        applications = applications.map((a) => {
+          const score = scoreMap.get(String(a.id))?.score ?? null;
+          return {
+            ...a,
+            match_score: score,
+            match_reason: scoreMap.get(String(a.id))?.reason || null,
+          };
+        });
+        applications.sort((a, b) => {
+          if (a.match_score == null && b.match_score == null) {
+            return new Date(b.applied_at) - new Date(a.applied_at);
+          }
+          if (a.match_score == null) return 1;
+          if (b.match_score == null) return -1;
+          return b.match_score - a.match_score;
+        });
+      } catch (aiError) {
+        console.error(aiError);
+        applications.sort((a, b) => new Date(b.applied_at) - new Date(a.applied_at));
+      }
+    } else {
+      applications.sort((a, b) => new Date(b.applied_at) - new Date(a.applied_at));
+    }
+
+    res.json({ applications });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Failed to load applications" });

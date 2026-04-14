@@ -1,10 +1,12 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useTheme } from "../context/ThemeContext.jsx";
 import { needsOnboarding } from "../lib/authRedirect.js";
 import { cn } from "@/lib/utils";
 
 export default function RecruiterLayout() {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const setup = user && needsOnboarding(user);
 
   return (
@@ -53,6 +55,17 @@ export default function RecruiterLayout() {
             >
               Jobs
             </NavLink>
+            <NavLink
+              to="/r/applications"
+              className={({ isActive }) =>
+                cn(
+                  "text-muted-foreground no-underline hover:text-foreground",
+                  isActive && "text-foreground"
+                )
+              }
+            >
+              Applications
+            </NavLink>
             {setup && (
               <NavLink
                 to="/r/onboarding"
@@ -66,6 +79,13 @@ export default function RecruiterLayout() {
                 Finish setup
               </NavLink>
             )}
+            <button
+              type="button"
+              className="rounded-md border border-border bg-transparent px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+              onClick={toggleTheme}
+            >
+              {theme === "light" ? "Dark mode" : "Light mode"}
+            </button>
             <span className="hidden text-muted-foreground sm:inline">{user?.email}</span>
             <button
               type="button"

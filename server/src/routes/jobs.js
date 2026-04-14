@@ -80,6 +80,7 @@ recruiterRouter.post("/", async (req, res) => {
     employment_type,
     salary_min,
     salary_max,
+    required_skills,
     status,
   } = req.body || {};
   if (!title || !String(title).trim()) {
@@ -92,8 +93,8 @@ recruiterRouter.post("/", async (req, res) => {
     }
     const st = status && ["draft", "open", "closed"].includes(status) ? status : "open";
     const { rows } = await pool.query(
-      `INSERT INTO jobs (org_id, title, description, location, employment_type, salary_min, salary_max, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO jobs (org_id, title, description, location, employment_type, salary_min, salary_max, required_skills, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
       [
         orgId,
@@ -103,6 +104,7 @@ recruiterRouter.post("/", async (req, res) => {
         employment_type ?? "full_time",
         salary_min ?? null,
         salary_max ?? null,
+        required_skills ?? "",
         st,
       ]
     );
@@ -121,6 +123,7 @@ recruiterRouter.patch("/:id", async (req, res) => {
     "employment_type",
     "salary_min",
     "salary_max",
+    "required_skills",
     "status",
   ];
   const body = req.body || {};

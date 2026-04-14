@@ -10,12 +10,14 @@ import OrgPage from "./pages/recruiter/OrgPage.jsx";
 import RecruiterJobs from "./pages/recruiter/RecruiterJobs.jsx";
 import JobFormPage from "./pages/recruiter/JobFormPage.jsx";
 import JobApplicationsPage from "./pages/recruiter/JobApplicationsPage.jsx";
+import RecruiterApplicationsPage from "./pages/recruiter/RecruiterApplicationsPage.jsx";
 import CandidateHome from "./pages/candidate/CandidateHome.jsx";
 import CandidateOnboarding from "./pages/candidate/CandidateOnboarding.jsx";
 import CandidateProfile from "./pages/candidate/CandidateProfile.jsx";
 import BrowseJobs from "./pages/candidate/BrowseJobs.jsx";
 import JobDetailPage from "./pages/candidate/JobDetailPage.jsx";
 import MyApplications from "./pages/candidate/MyApplications.jsx";
+import ResumeAnalyzer from "./pages/candidate/ResumeAnalyzer.jsx";
 import Landing from "./pages/Landing.jsx";
 
 function PrivateRoute({ children, role }) {
@@ -55,6 +57,7 @@ export default function App() {
         <Route path="jobs" element={<RecruiterJobs />} />
         <Route path="jobs/new" element={<JobFormPage />} />
         <Route path="jobs/:id/edit" element={<JobFormPage />} />
+        <Route path="applications" element={<RecruiterApplicationsPage />} />
         <Route path="jobs/:jobId/applications" element={<JobApplicationsPage />} />
       </Route>
 
@@ -69,6 +72,7 @@ export default function App() {
         <Route index element={<CandidateHome />} />
         <Route path="onboarding" element={<CandidateOnboarding />} />
         <Route path="profile" element={<CandidateProfile />} />
+        <Route path="resume-analyzer" element={<ResumeAnalyzer />} />
         <Route path="jobs" element={<BrowseJobs />} />
         <Route path="jobs/:id" element={<JobDetailPage />} />
         <Route path="applications" element={<MyApplications />} />

@@ -26,6 +26,7 @@ export default function JobFormPage() {
   const [salary_min, setSalaryMin] = useState("");
   const [salary_max, setSalaryMax] = useState("");
   const [status, setStatus] = useState("open");
+  const [requiredSkills, setRequiredSkills] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(isEdit);
 
@@ -45,6 +46,7 @@ export default function JobFormPage() {
         setEmploymentType(job.employment_type || "full_time");
         setSalaryMin(job.salary_min != null ? String(job.salary_min) : "");
         setSalaryMax(job.salary_max != null ? String(job.salary_max) : "");
+        setRequiredSkills(job.required_skills || "");
         setStatus(job.status || "open");
       } catch (e) {
         setError(e.response?.data?.error || "Failed to load");
@@ -64,6 +66,7 @@ export default function JobFormPage() {
       employment_type,
       salary_min: salary_min === "" ? null : Number(salary_min),
       salary_max: salary_max === "" ? null : Number(salary_max),
+      required_skills: requiredSkills,
       status,
     };
     try {
@@ -131,6 +134,16 @@ export default function JobFormPage() {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="City or Remote"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="required_skills">Required skills</Label>
+              <Textarea
+                id="required_skills"
+                rows={2}
+                value={requiredSkills}
+                onChange={(e) => setRequiredSkills(e.target.value)}
+                placeholder="List required skills separated by commas: React, PostgreSQL, leadership"
               />
             </div>
             <div className="space-y-2">

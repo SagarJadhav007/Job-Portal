@@ -49,9 +49,12 @@ CREATE TABLE IF NOT EXISTS jobs (
   employment_type TEXT DEFAULT 'full_time',
   salary_min INTEGER,
   salary_max INTEGER,
+  required_skills TEXT DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('draft', 'open', 'closed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS required_skills TEXT DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS applications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

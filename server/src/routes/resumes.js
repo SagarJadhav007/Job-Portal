@@ -11,6 +11,7 @@ import {
   mergeProfileWithAi,
 } from "../services/resumeProfileAi.js";
 import { extractResumeTextFromFile } from "../services/resumeTextExtract.js";
+import { analyzeResumeForAts } from "../services/resumeAtsAnalysis.js";
 
 if (!fs.existsSync(UPLOAD_ROOT)) {
   fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
@@ -161,6 +162,54 @@ router.post("/:id/analyze", async (req, res) => {
       return res.status(503).json({ error: e.message });
     }
     res.status(500).json({ error: "Resume analysis failed" });
+  }
+});
+
+router.get("/:id/ats-analyze", async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, stored_path, original_name, extracted_text FROM resumes WHERE id = $1 AND user_id = $2`,
+      [req.params.id, req.user.sub]
+    );
+    if (!rows.length) {
+      return res.status(404).json({ error: "Resume not found" });
+    }
+    const r = rows[0];
+
+    let text = r.extracted_text;
+    if (!text) {
+      const filePath = path.join(UPLOAD_ROOT, r.stored_path);
+      text = await extractResumeTextFromFile(filePath, r.original_name);
+      await pool.query(`UPDATE resumes SET extracted_text = $1 WHERE id = $2`, [
+        text.slice(0, 200_000),
+        r.id,
+      ]);
+    }
+
+    if (!isAiConfigured()) {
+      return res.status(503).json({
+        error: "AI is not configured. Set OPENROUTER_API_KEY (or OPENAI_API_KEY) on the server to analyze resumes.",
+      });
+    }
+
+    const analysis = await analyzeResumeForAts(text);
+
+    res.json({
+      resume_id: r.id,
+      analysis,
+    });
+  } catch (e) {
+    console.error(e);
+    if (e.code === "UNSUPPORTED_RESUME_FORMAT") {
+      return res.status(400).json({ error: e.message });
+    }
+    if (e.code === "RESUME_TEXT_TOO_SHORT") {
+      return res.status(400).json({ error: e.message });
+    }
+    if (e.code === "AI_NOT_CONFIGURED") {
+      return res.status(503).json({ error: e.message });
+    }
+    res.status(500).json({ error: "ATS analysis failed" });
   }
 });
 

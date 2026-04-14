@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button.jsx";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card.jsx";
@@ -33,6 +32,7 @@ export default function JobApplicationsPage() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [expandedId, setExpandedId] = useState(null);
   const [updating, setUpdating] = useState(null);
 
   async function load() {
@@ -75,7 +75,7 @@ export default function JobApplicationsPage() {
   return (
     <PageShell
       title="Applications"
-      description="Shortlist while deciding. Accept or reject is final and cannot be changed later."
+      description="Applications are sorted by AI-driven fit when available. Shortlist the best candidates first."
       backTo="/r/jobs"
       backLabel="Jobs"
     >
@@ -95,121 +95,132 @@ export default function JobApplicationsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {applications.map((a) => {
+            const expanded = expandedId === a.id;
             const locked = isFinalStatus(a.status);
             return (
-              <Card key={a.id} className="border-border/80 overflow-hidden">
-                <CardHeader className="border-b border-border/60 bg-secondary/20 pb-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <CardTitle className="text-lg">
-                        {a.full_name || a.candidate_email}
-                      </CardTitle>
-                      <CardDescription className="mt-1">{a.candidate_email}</CardDescription>
-                      {a.headline?.trim() && (
-                        <p className="mt-2 text-sm text-muted-foreground">{a.headline}</p>
+              <Card key={a.id} className="border-border/80 transition-shadow hover:shadow-lg">
+                <button
+                  type="button"
+                  className="w-full text-left"
+                  onClick={() => setExpandedId(expanded ? null : a.id)}
+                >
+                  <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <CardTitle className="text-lg">{a.full_name || a.candidate_email}</CardTitle>
+                        <ApplicationStatusBadge status={a.status} />
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {a.headline || a.skills || "Candidate summary not available."}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Applied {new Date(a.applied_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-start gap-2 sm:items-end">
+                      {a.match_score != null && (
+                        <Badge variant={a.match_score >= 70 ? "success" : "secondary"}>
+                          {a.match_score}% fit
+                        </Badge>
+                      )}
+                      <span className="text-xs text-primary">
+                        {expanded ? "Hide details" : "View details"}
+                      </span>
+                    </div>
+                  </CardHeader>
+                </button>
+                {expanded && (
+                  <CardContent className="space-y-4 border-t border-border/60 pt-4">
+                    <div className="grid gap-3 text-sm sm:grid-cols-2">
+                      <div>
+                        <p className="font-medium text-foreground">Phone</p>
+                        <p className="mt-1 text-muted-foreground">{a.phone || "—"}</p>
+                      </div>
+                      <div>
+                        <p className="font-medium text-foreground">Location</p>
+                        <p className="mt-1 text-muted-foreground">{a.profile_location || "—"}</p>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <p className="font-medium text-foreground">Skills</p>
+                        <p className="mt-1 text-muted-foreground">{a.skills || "—"}</p>
+                      </div>
+                    </div>
+
+                    {a.bio && (
+                      <div>
+                        <p className="text-sm font-medium text-foreground">Bio</p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+                          {a.bio}
+                        </p>
+                      </div>
+                    )}
+                    {a.cover_letter && (
+                      <div>
+                        <p className="text-sm font-medium text-foreground">Cover letter</p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+                          {a.cover_letter}
+                        </p>
+                      </div>
+                    )}
+                    {a.resume_id && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => downloadResume(a.resume_id, a.resume_name)}
+                      >
+                        Download resume ({a.resume_name})
+                      </Button>
+                    )}
+                    <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
+                      {locked ? (
+                        <p className="text-sm text-muted-foreground">
+                          Decision is final for this candidate — status cannot be changed.
+                        </p>
+                      ) : (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={updating === a.id}
+                            onClick={() => setStatus(a.id, "shortlisted")}
+                          >
+                            Shortlist
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={updating === a.id}
+                            onClick={() => setStatus(a.id, "accepted")}
+                          >
+                            Accept
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            disabled={updating === a.id}
+                            onClick={() => setStatus(a.id, "rejected")}
+                          >
+                            Reject
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={updating === a.id || a.status === "pending"}
+                            onClick={() => setStatus(a.id, "pending")}
+                          >
+                            Mark pending
+                          </Button>
+                        </>
                       )}
                     </div>
-                    <ApplicationStatusBadge status={a.status} />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Applied {new Date(a.applied_at).toLocaleString()}
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-4">
-                  <div className="grid gap-3 text-sm sm:grid-cols-2">
-                    <p>
-                      <span className="font-medium text-foreground">Phone</span>
-                      <br />
-                      <span className="text-muted-foreground">{a.phone || "—"}</span>
-                    </p>
-                    <p>
-                      <span className="font-medium text-foreground">Location</span>
-                      <br />
-                      <span className="text-muted-foreground">
-                        {a.profile_location || "—"}
-                      </span>
-                    </p>
-                    <p className="sm:col-span-2">
-                      <span className="font-medium text-foreground">Skills</span>
-                      <br />
-                      <span className="text-muted-foreground">{a.skills || "—"}</span>
-                    </p>
-                  </div>
-                  {a.bio && (
-                    <div>
-                      <p className="text-sm font-medium text-foreground">Bio</p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-                        {a.bio}
-                      </p>
-                    </div>
-                  )}
-                  {a.cover_letter && (
-                    <div>
-                      <p className="text-sm font-medium text-foreground">Cover letter</p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-                        {a.cover_letter}
-                      </p>
-                    </div>
-                  )}
-                  {a.resume_id && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => downloadResume(a.resume_id, a.resume_name)}
-                    >
-                      Download resume ({a.resume_name})
-                    </Button>
-                  )}
-
-                  <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
-                    {locked ? (
-                      <p className="text-sm text-muted-foreground">
-                        Decision is final for this candidate — status cannot be changed.
-                      </p>
-                    ) : (
-                      <>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          disabled={updating === a.id}
-                          onClick={() => setStatus(a.id, "shortlisted")}
-                        >
-                          Shortlist
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={updating === a.id}
-                          onClick={() => setStatus(a.id, "accepted")}
-                        >
-                          Accept
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="destructive"
-                          disabled={updating === a.id}
-                          onClick={() => setStatus(a.id, "rejected")}
-                        >
-                          Reject
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={updating === a.id || a.status === "pending"}
-                          onClick={() => setStatus(a.id, "pending")}
-                        >
-                          Mark pending
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </CardContent>
+                  </CardContent>
+                )}
               </Card>
             );
           })}
